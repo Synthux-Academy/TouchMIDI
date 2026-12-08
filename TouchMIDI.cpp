@@ -19,6 +19,7 @@ int main(void)
 
 	while(1) {
 		ui.Process(hw);
-		System::Delay(4);
+		// Each scan reads the MPR121; Note On can wait up to 4 scans for the touch peak.
+		System::Delay(2);
 	}
 }

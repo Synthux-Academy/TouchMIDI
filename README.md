@@ -2,7 +2,7 @@
 
 MIDI controller firmware for the Synthux Simple Touch. It makes no sound: pads, knobs, faders and switches send MIDI notes and CCs to a computer or another instrument.
 
-TouchMIDI is meant as a template and showcase for MIDI on the Daisy Seed. The code is small (about 750 lines) and shows how to send and receive MIDI over USB and over a TRS / DIN serial port with libDaisy. Copy the parts you need into your own firmware.
+TouchMIDI is meant as a template and showcase for MIDI on the Daisy Seed. The code is small (about 1000 lines) and shows how to send and receive MIDI over USB and over a TRS / DIN serial port with libDaisy. Copy the parts you need into your own firmware.
 
 TouchMIDI replaces the firmware on the Daisy. It does not add MIDI to other Simple Touch instruments.
 
@@ -10,7 +10,7 @@ TouchMIDI replaces the firmware on the Daisy. It does not add MIDI to other Simp
 
 Download the [binary file](https://github.com/Synthux-Academy/TouchMIDI/raw/main/TouchMIDI.bin) and flash it with the [Daisy web programmer](https://electro-smith.github.io/Programmer/).
 
-Plug the Daisy's USB port into a computer. It shows up as a MIDI device called **TouchMIDI**. The prebuilt binary uses USB MIDI on channel 1. TRS / DIN needs a rebuild, see [MIDI ports](#midi-ports).
+Plug the Daisy's USB port into a computer. It shows up as a MIDI device called **TouchMIDI**. The prebuilt binary uses USB MIDI on channel 1, with velocity and poly aftertouch. TRS / DIN needs a rebuild, see [MIDI ports](#midi-ports).
 
 ## Controls
 
@@ -21,11 +21,28 @@ Plug the Daisy's USB port into a computer. It shows up as a MIDI device called *
 | Pad | Action |
 |---|---|
 | P00, P01, P02 | Not used |
-| P03 to P09 | Notes C4 D4 E4 F4 G4 A4 B4 (MIDI 60 to 71), velocity 127 |
+| P03 to P09 | Notes C4 D4 E4 F4 G4 A4 B4 (MIDI 60 to 71), with velocity and pressure |
 | P10 (TO) | Hold: knobs and faders send their TO CC |
 | P11 (CH) | Hold: knobs and faders send their CH CC |
 
 The notes are set in `scale` in [config.h](config.h).
+
+### Velocity and pressure
+
+The pads measure how firmly a finger lands and how hard it presses while held. Set `pad_expression` in [config.h](config.h):
+
+| Mode | Note velocity | While held |
+|---|---|---|
+| `Fixed` | 127 | Nothing |
+| `Velocity` | From touch strength | Nothing |
+| `PolyAftertouch` (default) | From touch strength | Polyphonic Key Pressure per note |
+| `Mpe` | From touch strength | MPE: Channel Pressure, each pad on its own channel |
+
+Velocity comes from the peak signal in the first 4 scans after contact, so Note On arrives up to about 12 ms after the touch. A flat, firm finger gives a high velocity, a fingertip a low one. Pressure is only sent when its value changes.
+
+**MPE** uses a lower zone: P03 to P09 play on channels 2 to 8, knobs and switches stay on master channel 1. TouchMIDI sends the MPE configuration once at startup. If the receiver is connected later, set it to MPE lower zone with 7 channels by hand. TouchMIDI sends no pitch bend or CC 74 per note.
+
+The pad driver in [touch/pads.cpp](touch/pads.cpp) comes from TouchString. It reads the MPR121's raw electrode data. `kDefaultMaxDeltas` in [touch/pads.h](touch/pads.h) holds the signal of a full press per pad. Builds with other pad sizes or longer wires may need other values.
 
 ### Knobs and faders
 
@@ -129,10 +146,10 @@ USB MIDI uses the Seed's own micro-USB port and takes no pins from this list. Mo
 
 | File | What to change |
 |---|---|
-| [config.h](config.h) | MIDI ports, channel, note scale, CC numbers |
+| [config.h](config.h) | MIDI ports, channel, note scale, pad expression, CC numbers |
 | [midi_ui.cpp](midi_ui.cpp) | `_send` sends to all ports, `_handle_midi_event` reacts to incoming MIDI |
 | [TouchMIDI.cpp](TouchMIDI.cpp) | USB device name shown in a DAW |
-| [touch/](touch/) | Simple Touch wrapper: pads, knobs, switches |
+| [touch/](touch/) | Simple Touch wrapper: pads (with velocity and pressure), knobs, switches |
 
 ## Setup
 

@@ -5,8 +5,17 @@ using namespace daisy;
 
 static_assert(midi_channel >= 1 && midi_channel <= 16, "midi_channel must be 1 to 16");
 
+static constexpr bool kMpe = pad_expression == PadExpression::Mpe;
+
 // Status bytes carry the channel as 0 to 15.
-static constexpr uint8_t kChannelBits = (midi_channel - 1) & 0x0F;
+// MPE lower zone: master channel 1, member channels 2 to 8 (one per note pad).
+static constexpr uint8_t kChannelBits = kMpe ? 0 : (midi_channel - 1) & 0x0F;
+
+static uint8_t to_midi(float v) {
+    if (v <= 0.f) return 0;
+    if (v >= 1.f) return 127;
+    return static_cast<uint8_t>(v * 127.f + 0.5f);
+}
 
 MIDIUI::MIDIUI():
 _switch_a_value { 0xff },
@@ -52,6 +61,22 @@ void MIDIUI::Init(daisy::DaisySeed& hw) {
         _midi_uart.Init(cfg);
         if constexpr (midi_uart_in_enabled) _midi_uart.StartReceive();
     }
+
+    if constexpr (kMpe) _send_mpe_config();
+};
+
+// MPE Configuration Message: RPN 6 on the master channel sets the number of
+// member channels. Sent once at startup, so a receiver connected later must
+// be set to an MPE lower zone with 7 channels by hand.
+void MIDIUI::_send_mpe_config() {
+    _send_controller(101, 0);
+    _send_controller(100, 6);
+    _send_controller(6, kNotesCount);
+};
+
+uint8_t MIDIUI::_note_channel_bits(uint16_t pad) const {
+    if constexpr (kMpe) return static_cast<uint8_t>(1 + pad - kFirstNotePad);
+    return kChannelBits;
 };
 
 void MIDIUI::_send(uint8_t* data, size_t size) {
@@ -59,16 +84,58 @@ void MIDIUI::_send(uint8_t* data, size_t size) {
     if constexpr (midi_uart_out_enabled) _midi_uart.SendMessage(data, size);
 };
 
+// Note On fires once Pads has measured the touch peak (up to 4 scans after contact).
 void MIDIUI::_on_pad_touch(uint16_t pad) {
     if (pad < kFirstNotePad || pad > kFirstNotePad + kNotesCount - 1) return;
-    uint8_t data[3] = { static_cast<uint8_t>(0x90 | kChannelBits), scale[pad - kFirstNotePad], 0x7F };
+    auto i = pad - kFirstNotePad;
+    uint8_t velocity = 127;
+    if constexpr (pad_expression != PadExpression::Fixed) {
+        // Velocity 0 would be read as Note Off.
+        velocity = to_midi(_touch.pads().Velocity(pad));
+        if (velocity < 1) velocity = 1;
+    }
+    uint8_t data[3] = { static_cast<uint8_t>(0x90 | _note_channel_bits(pad)), scale[i], velocity };
     _send(data, 3);
+    _note_on[i] = true;
+    _sent_pressure[i] = 0;
 };
 
 void MIDIUI::_on_pad_release(uint16_t pad) {
     if (pad < kFirstNotePad || pad > kFirstNotePad + kNotesCount - 1) return;
-    uint8_t data[3] = { static_cast<uint8_t>(0x80 | kChannelBits), scale[pad - kFirstNotePad], 0x00 };
+    auto i = pad - kFirstNotePad;
+    if (!_note_on[i]) return;
+    auto ch = _note_channel_bits(pad);
+    // Reset MPE pressure so the member channel starts from 0 on the next note.
+    if constexpr (kMpe) {
+        if (_sent_pressure[i] != 0) {
+            uint8_t reset[2] = { static_cast<uint8_t>(0xD0 | ch), 0 };
+            _send(reset, 2);
+        }
+    }
+    uint8_t data[3] = { static_cast<uint8_t>(0x80 | ch), scale[i], 0x00 };
     _send(data, 3);
+    _note_on[i] = false;
+    _sent_pressure[i] = 0;
+};
+
+// Pressure is only sent when its 0 to 127 value changes.
+void MIDIUI::_process_pressure() {
+    if constexpr (pad_expression != PadExpression::PolyAftertouch && !kMpe) return;
+    for (uint8_t i = 0; i < kNotesCount; i++) {
+        if (!_note_on[i]) continue;
+        auto pad = static_cast<uint16_t>(kFirstNotePad + i);
+        auto value = to_midi(_touch.pads().Pressure(pad));
+        if (value == _sent_pressure[i]) continue;
+        _sent_pressure[i] = value;
+        auto ch = _note_channel_bits(pad);
+        if constexpr (kMpe) {
+            uint8_t data[2] = { static_cast<uint8_t>(0xD0 | ch), value };
+            _send(data, 2);
+        } else {
+            uint8_t data[3] = { static_cast<uint8_t>(0xA0 | ch), scale[i], value };
+            _send(data, 3);
+        }
+    }
 };
 
 void MIDIUI::_send_controller(uint8_t controller_number, uint8_t value) {
@@ -132,6 +199,7 @@ void MIDIUI::_handle_midi_event(daisy::MidiEvent& event, daisy::DaisySeed& hw) {
 
 void MIDIUI::Process(daisy::DaisySeed& hw) {
     _touch.Process();
+    _process_pressure();
     _process_midi_in(hw);
 
     _is_to_touched = _touch.pads().IsTouched(10);
