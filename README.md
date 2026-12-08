@@ -150,3 +150,7 @@ libDaisy is the [Synthux fork](https://github.com/Synthux-Academy/libDaisy), whi
 ```shell
 $ make program-dfu
 ```
+
+## License
+
+MIT, see [LICENSE.md](LICENSE.md).
