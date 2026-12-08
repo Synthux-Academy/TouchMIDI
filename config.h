@@ -1,21 +1,37 @@
 #pragma once
 
-static const uint8_t midi_channel = 1;
+#include <stdint.h>
+
+///////////////////////////////////////////////////////////////////////////////
+// MIDI TRANSPORTS ////////////////////////////////////////////////////////////
+// USB: the Daisy Seed's own micro-USB port. No extra hardware.
+// UART (TRS / DIN): USART1, TX on S14 (D13), RX on S15 (D14).
+//   Needs a MIDI circuit or breakout, see README.
+//   A disabled direction leaves its pin free for other use.
+// Messages are sent to every enabled output.
+static constexpr bool midi_usb_enabled      = true;
+static constexpr bool midi_uart_out_enabled = false;
+static constexpr bool midi_uart_in_enabled  = false;
+
+// 1 to 16, as shown in a DAW.
+static constexpr uint8_t midi_channel = 1;
 
 ///////////////////////////////////////////////////////////////////////////////
 // PADS //////////////////////////////////////////////////////////////////////
+// Notes for P03 to P09. Velocity is fixed at 127.
 static const uint8_t scale[7] = { 60, 62, 64, 65, 67, 69, 71 };
 
 ///////////////////////////////////////////////////////////////////////////////
 // SWITCHES ///////////////////////////////////////////////////////////////////
-static const uint8_t SWITCH_A_NR = 29; // the one on the left (S09/S10)
-static const uint8_t SWITCH_B_NR = 30; // the one on the right (S07/S08)
+// Up = 127, center = 64, down = 0. Sent on change and once at startup.
+static const uint8_t SWITCH_A_NR = 29; // right switch (S07/S08)
+static const uint8_t SWITCH_B_NR = 30; // left switch (S09/S10)
 
 ///////////////////////////////////////////////////////////////////////////////
 // KNOBS & FADERS /////////////////////////////////////////////////////////////
-// SXX_NR -> is default controller number of the knob /////////////////////////
-// SXX_TO_NR -> is controller number of the knob when TO (pad 10) is touched //
-// SXX_CH_NR -> is controller number of the knob when CH (pad 11) is touched //
+// SXX_NR    -> CC number with no modifier held
+// SXX_TO_NR -> CC number while TO (P10) is held
+// SXX_CH_NR -> CC number while CH (P11) is held
 //    |-| (*)   (*)   (*)    (*) |-|
 //    | | S31   S32   S33    S34 | |
 //    |||                        |||

@@ -3,50 +3,10 @@
 using namespace synthux;
 using namespace daisy;
 
-void send_note_on(const uint8_t number, MidiUsbHandler& midi) {
-    uint8_t data[3] = { 0 };
-    
-    data[0] = (midi_channel & 0x0F) + 0x90;
-    data[1] = number;
-    data[2] = 0x7F;
+static_assert(midi_channel >= 1 && midi_channel <= 16, "midi_channel must be 1 to 16");
 
-    midi.SendMessage(data, 3);
-};
-
-void send_note_off(const uint8_t number, MidiUsbHandler& midi) {
-    uint8_t data[3] = { 0 };
-    
-    data[0] = (midi_channel & 0x0F) + 0x80;
-    data[1] = number & 0x7F;
-    data[2] = 0x7F;
-
-    midi.SendMessage(data, 3);
-};
-
-void send_controller(char controller_number, uint8_t value, MidiUsbHandler& midi) {
-    uint8_t data[3] = { 0 };
-    
-    data[0] = (midi_channel & 0x0F) + 0xB0;
-    data[1] = controller_number & 0x7F;
-    data[2] = value & 0x7F;
-
-    midi.SendMessage(data, 3);
-};
-
-void process_switch(uint8_t value, char controller_number, MidiUsbHandler& midi) {
-    uint8_t ctrl_value;
-    if (value == 2) { ctrl_value = 0; }
-    else if (value == 1) { ctrl_value = 127; }
-    else { ctrl_value = 64; }
-
-    send_controller(controller_number, ctrl_value, midi);
-}
-
-void process_value(MIntValue& v, char controller_number, MidiUsbHandler& midi) {
-    if (!v.IsTracking()) return;
-
-    send_controller(controller_number, v.Value(), midi);  
-};
+// Status bytes carry the channel as 0 to 15.
+static constexpr uint8_t kChannelBits = (midi_channel - 1) & 0x0F;
 
 MIDIUI::MIDIUI():
 _switch_a_value { 0xff },
@@ -74,24 +34,105 @@ void MIDIUI::Init(daisy::DaisySeed& hw) {
     _touch.pads().SetOnTouch(on_touch);
     _touch.pads().SetOnRelease(on_release);
 
-    MidiUsbHandler::Config cfg;
-    _midi.Init(cfg);
-};
+    // MIDI transports /////////////////////////////////////////
+    ////////////////////////////////////////////////////////////
+    if constexpr (midi_usb_enabled) {
+        MidiUsbHandler::Config cfg;
+        cfg.transport_config.periph = MidiUsbTransport::Config::INTERNAL;
+        _midi_usb.Init(cfg);
+        _midi_usb.StartReceive();
+    }
 
-void MIDIUI::_on_pad_touch(uint16_t pad) {
-    if (pad >= kFirstNotePad && pad <= kFirstNotePad + kNotesCount - 1) {
-        send_note_on(scale[pad - kFirstNotePad], _midi);
+    if constexpr (midi_uart_out_enabled || midi_uart_in_enabled) {
+        // Defaults: USART1, TX = D13 (S14), RX = D14 (S15).
+        // An empty Pin() is skipped by the UART driver, so that pin stays free.
+        MidiUartHandler::Config cfg;
+        if constexpr (!midi_uart_out_enabled) cfg.transport_config.tx = Pin();
+        if constexpr (!midi_uart_in_enabled)  cfg.transport_config.rx = Pin();
+        _midi_uart.Init(cfg);
+        if constexpr (midi_uart_in_enabled) _midi_uart.StartReceive();
     }
 };
 
+void MIDIUI::_send(uint8_t* data, size_t size) {
+    if constexpr (midi_usb_enabled)      _midi_usb.SendMessage(data, size);
+    if constexpr (midi_uart_out_enabled) _midi_uart.SendMessage(data, size);
+};
+
+void MIDIUI::_on_pad_touch(uint16_t pad) {
+    if (pad < kFirstNotePad || pad > kFirstNotePad + kNotesCount - 1) return;
+    uint8_t data[3] = { static_cast<uint8_t>(0x90 | kChannelBits), scale[pad - kFirstNotePad], 0x7F };
+    _send(data, 3);
+};
+
 void MIDIUI::_on_pad_release(uint16_t pad) {
-    if (pad >= kFirstNotePad && pad <= kFirstNotePad + kNotesCount - 1) {
-        send_note_off(scale[pad - kFirstNotePad], _midi);
+    if (pad < kFirstNotePad || pad > kFirstNotePad + kNotesCount - 1) return;
+    uint8_t data[3] = { static_cast<uint8_t>(0x80 | kChannelBits), scale[pad - kFirstNotePad], 0x00 };
+    _send(data, 3);
+};
+
+void MIDIUI::_send_controller(uint8_t controller_number, uint8_t value) {
+    uint8_t data[3] = {
+        static_cast<uint8_t>(0xB0 | kChannelBits),
+        static_cast<uint8_t>(controller_number & 0x7F),
+        static_cast<uint8_t>(value & 0x7F)
+    };
+    _send(data, 3);
+};
+
+void MIDIUI::_process_switch(uint8_t value, uint8_t controller_number) {
+    uint8_t ctrl_value;
+    if (value == Switch3::POS_DOWN) { ctrl_value = 0; }
+    else if (value == Switch3::POS_UP) { ctrl_value = 127; }
+    else { ctrl_value = 64; }
+    _send_controller(controller_number, ctrl_value);
+};
+
+void MIDIUI::_process_value(MIntValue& v, uint8_t controller_number) {
+    if (!v.IsTracking()) return;
+    _send_controller(controller_number, v.Value());
+};
+
+// Incoming MIDI //////////////////////////////////////////////////////////////
+// Example only: the Seed LED lights while an incoming note is held.
+// Replace _handle_midi_event to react to other messages.
+void MIDIUI::_process_midi_in(daisy::DaisySeed& hw) {
+    if constexpr (midi_usb_enabled) {
+        _midi_usb.Listen();
+        while (_midi_usb.HasEvents()) {
+            auto event = _midi_usb.PopEvent();
+            _handle_midi_event(event, hw);
+        }
+    }
+    if constexpr (midi_uart_in_enabled) {
+        // Listen() restarts reception after a UART overrun.
+        _midi_uart.Listen();
+        while (_midi_uart.HasEvents()) {
+            auto event = _midi_uart.PopEvent();
+            _handle_midi_event(event, hw);
+        }
+    }
+};
+
+void MIDIUI::_handle_midi_event(daisy::MidiEvent& event, daisy::DaisySeed& hw) {
+    switch (event.type) {
+        case NoteOn: {
+            auto note = event.AsNoteOn();
+            // Note On with velocity 0 is a Note Off.
+            hw.SetLed(note.velocity > 0);
+            break;
+        }
+        case NoteOff:
+            hw.SetLed(false);
+            break;
+        default:
+            break;
     }
 };
 
 void MIDIUI::Process(daisy::DaisySeed& hw) {
     _touch.Process();
+    _process_midi_in(hw);
 
     _is_to_touched = _touch.pads().IsTouched(10);
     _is_ch_touched = _touch.pads().IsTouched(11);
@@ -100,24 +141,24 @@ void MIDIUI::Process(daisy::DaisySeed& hw) {
     for (auto i = 0; i < kKnobsCount; i++) {
         auto knob_val = static_cast<uint16_t>(_knob[i]->Process() * 127.f);
         _val[i]->Process(knob_val, is_none_touched);
-        process_value(*(_val[i]), ctrl_nr[i], _midi);
+        _process_value(*(_val[i]), ctrl_nr[i]);
 
         _val_to[i]->Process(knob_val, _is_to_touched);
-        process_value(*(_val_to[i]), ctrl_nr_to[i], _midi);
+        _process_value(*(_val_to[i]), ctrl_nr_to[i]);
 
         _val_ch[i]->Process(knob_val, _is_ch_touched);
-        process_value(*(_val_ch[i]), ctrl_nr_ch[i], _midi);
+        _process_value(*(_val_ch[i]), ctrl_nr_ch[i]);
     }
 
     auto switch_a_new = _touch.switches().A();
     if (switch_a_new != _switch_a_value) {
         _switch_a_value = switch_a_new;
-        process_switch(switch_a_new, SWITCH_A_NR, _midi); 
+        _process_switch(switch_a_new, SWITCH_A_NR);
     }
 
     auto switch_b_new = _touch.switches().B();
     if (switch_b_new != _switch_b_value) {
         _switch_b_value = switch_b_new;
-        process_switch(switch_b_new, SWITCH_B_NR, _midi);
-    }    
+        _process_switch(switch_b_new, SWITCH_B_NR);
+    }
 };

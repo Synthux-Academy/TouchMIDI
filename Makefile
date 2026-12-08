@@ -13,3 +13,10 @@ SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
 
 CPP_STANDARD = -std=gnu++17
+
+# No OS loader enforces W^X on bare metal, so the binutils >= 2.39 RWX warning is cosmetic.
+LDFLAGS += -Wl,--no-warn-rwx-segments
+
+libs:
+	cd $(LIBDAISY_DIR) && $(MAKE)
+	cd $(DAISYSP_DIR) && $(MAKE)

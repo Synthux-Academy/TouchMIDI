@@ -21,7 +21,12 @@ private:
 
     void _on_pad_touch(uint16_t pad);
     void _on_pad_release(uint16_t pad);
-    void _process_midi();
+    void _send(uint8_t* data, size_t size);
+    void _send_controller(uint8_t controller_number, uint8_t value);
+    void _process_switch(uint8_t value, uint8_t controller_number);
+    void _process_value(MIntValue& v, uint8_t controller_number);
+    void _process_midi_in(daisy::DaisySeed& hw);
+    void _handle_midi_event(daisy::MidiEvent& event, daisy::DaisySeed& hw);
 
     static constexpr uint8_t kNotesCount = 7;
     static constexpr uint16_t kFirstNotePad = 3;
@@ -31,7 +36,8 @@ private:
     bool _is_to_touched;
     bool _is_ch_touched;
 
-    daisy::MidiUsbHandler _midi;
+    daisy::MidiUsbHandler _midi_usb;
+    daisy::MidiUartHandler _midi_uart;
     Touch _touch;
 
     MIntValue _s30;
@@ -104,7 +110,7 @@ private:
         &_s37_ch 
     };
 
-    char ctrl_nr[kKnobsCount] = {
+    uint8_t ctrl_nr[kKnobsCount] = {
         S30_NR,
         S31_NR,
         S32_NR,
@@ -115,7 +121,7 @@ private:
         S37_NR
     };
 
-    char ctrl_nr_to[kKnobsCount] = {
+    uint8_t ctrl_nr_to[kKnobsCount] = {
         S30_TO_NR,
         S31_TO_NR,
         S32_TO_NR,
@@ -126,7 +132,7 @@ private:
         S37_TO_NR
     };
 
-    char ctrl_nr_ch[kKnobsCount] = {
+    uint8_t ctrl_nr_ch[kKnobsCount] = {
         S30_CH_NR,
         S31_CH_NR,
         S32_CH_NR,
