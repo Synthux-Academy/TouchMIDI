@@ -170,6 +170,19 @@ void MIDIUI::_process_value(MIntValue& v, uint8_t controller_number) {
     _send_controller(controller_number, v.Value());
 };
 
+// Knobs are read in the main loop (every 4 ms), not at the audio callback rate
+// libDaisy's smoothing is set up for, so they are barely filtered. A knob resting
+// between two values would flip between them. A new value is only taken once the
+// knob is 3/4 step past the current one. The 1 % dead zone at both ends makes
+// 0 and 127 reachable on pots that don't reach the rail.
+uint8_t MIDIUI::_read_knob(uint8_t i) {
+    auto pos = (_knob[i]->Process() - 0.01f) / 0.98f;
+    pos = fminf(fmaxf(pos, 0.f), 1.f) * 127.f;
+    auto& value = _knob_value[i];
+    if (fabsf(pos - value) > 0.75f) value = static_cast<uint8_t>(roundf(pos));
+    return value;
+};
+
 // Incoming MIDI //////////////////////////////////////////////////////////////
 // Example only: the Seed LED lights while an incoming note is held.
 // Replace _handle_midi_event to react to other messages.
@@ -217,7 +230,7 @@ void MIDIUI::Process(daisy::DaisySeed& hw) {
     auto is_none_touched = !_is_to_touched && !_is_ch_touched;
 
     for (auto i = 0; i < kKnobsCount; i++) {
-        auto knob_val = static_cast<uint16_t>(_knob[i]->Process() * 127.f);
+        auto knob_val = _read_knob(i);
         _val[i]->Process(knob_val, is_none_touched);
         _process_value(*(_val[i]), ctrl_nr[i]);
 

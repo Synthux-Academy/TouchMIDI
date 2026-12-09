@@ -50,23 +50,25 @@ Each control sends one of three CCs, depending on which modifier pad is held.
 
 | Control | CC | Hold TO (P10) | Hold CH (P11) |
 |---|---|---|---|
-| S30 knob, bottom left | 5 | 6 | 7 |
-| S31 knob, top left | 8 | 9 | 10 |
-| S32 knob, top | 11 | 12 | 13 |
-| S33 knob, top | 14 | 15 | 16 |
-| S34 knob, top right | 17 | 18 | 19 |
-| S35 knob, bottom right | 20 | 21 | 22 |
-| S36 fader, left | 23 | 24 | 25 |
-| S37 fader, right | 26 | 27 | 28 |
+| S30 knob, bottom left | 22 | 102 | 110 |
+| S31 knob, top left | 23 | 103 | 111 |
+| S32 knob, top | 24 | 104 | 112 |
+| S33 knob, top | 25 | 105 | 113 |
+| S34 knob, top right | 26 | 106 | 114 |
+| S35 knob, bottom right | 27 | 107 | 115 |
+| S36 fader, left | 28 | 108 | 116 |
+| S37 fader, right | 29 | 109 | 117 |
 
-Values run from 0 to 127 and are only sent when a control moves. When a layer becomes active, it starts from the control's current position and sends nothing until the control moves.
+Values run from 0 to 127 and are only sent when a control moves. When a layer becomes active, it starts from the control's current position and sends nothing until the control moves. A control resting between two values doesn't flicker: a new value is sent once it moves 3/4 step.
+
+All CCs are in MIDI's undefined ranges (20 to 31, 102 to 119), so no synth reads them as volume, pan or data entry. CC 22 to 29 match TouchSpore's knob input, so the plain layer controls TouchSpore's S30 to S37 directly.
 
 ### Switches
 
 | Switch | CC | Up | Center | Down |
 |---|---|---|---|---|
-| Left (S09/S10) | 30 | 127 | 64 | 0 |
-| Right (S07/S08) | 29 | 127 | 64 | 0 |
+| Left (S09/S10) | 119 | 127 | 64 | 0 |
+| Right (S07/S08) | 118 | 127 | 64 | 0 |
 
 Both switches also send their position once at startup.
 
