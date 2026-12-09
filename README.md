@@ -38,11 +38,11 @@ The pads measure how firmly a finger lands and how hard it presses while held. S
 | `PolyAftertouch` (default) | From touch strength | Polyphonic Key Pressure per note |
 | `Mpe` | From touch strength | MPE: Channel Pressure, each pad on its own channel |
 
-Velocity comes from the peak signal in the first 4 scans after contact, so Note On arrives up to about 12 ms after the touch. A flat, firm finger gives a high velocity, a fingertip a low one. Pressure is only sent when its value changes.
+Velocity comes from the peak signal in the first 4 scans after contact, so Note On arrives up to about 20 ms after the touch. A flat, firm finger gives a high velocity, a fingertip a low one. Pressure is only sent when its value changes.
 
 **MPE** uses a lower zone: P03 to P09 play on channels 2 to 8, knobs and switches stay on master channel 1. TouchMIDI sends the MPE configuration once at startup. If the receiver is connected later, set it to MPE lower zone with 7 channels by hand. TouchMIDI sends no pitch bend or CC 74 per note.
 
-The pad driver in [touch/pads.cpp](touch/pads.cpp) comes from TouchString. It reads the MPR121's raw electrode data. `kDefaultMaxDeltas` in [touch/pads.h](touch/pads.h) holds the signal of a full press per pad. Builds with other pad sizes or longer wires may need other values.
+The pad driver in [touch/pads.cpp](touch/pads.cpp) comes from TouchString. It reads the MPR121's raw electrode data. `kDefaultMaxDeltas` in [touch/pads.h](touch/pads.h) holds the signal of a full press per pad. Builds with other pad sizes or longer wires may need other values. After an I2C error, over-current fault or brownout, the driver sets the chip up again and sends Note Off for every held pad.
 
 ### Knobs and faders
 

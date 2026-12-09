@@ -19,7 +19,8 @@ int main(void)
 
 	while(1) {
 		ui.Process(hw);
-		// Each scan reads the MPR121; Note On can wait up to 4 scans for the touch peak.
-		System::Delay(2);
+		// Same 4 ms scan as TouchString: the pad driver's debounce, release lockout
+		// and I2C recovery count scans and are tuned for it.
+		System::Delay(4);
 	}
 }
