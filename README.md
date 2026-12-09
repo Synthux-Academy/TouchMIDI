@@ -105,6 +105,8 @@ The Daisy cannot drive a MIDI jack directly. Connect TX and RX to a MIDI circuit
 
 **Voltage:** the Daisy's TX and RX work at 3.3 V. A MIDI circuit built for 3.3 V connects directly. Breakouts that run at 5 V, such as denkitoto's TRS MIDI boards, need a level shifter between the breakout and TX / RX.
 
+**Floating input:** with MIDI in enabled, TouchMIDI turns on the internal pull-up on S15, so an unplugged jack reads as idle. Without it, noise on an unconnected S15 froze the controls in TouchSpore.
+
 **TRS type:** TRS MIDI comes in Type A and Type B wiring. Check which one your gear and breakout use, or use a matching adapter cable.
 
 ### What else can S14 and S15 do?
