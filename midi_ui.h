@@ -25,6 +25,7 @@ private:
     void _send_controller(uint8_t controller_number, uint8_t value);
     void _process_switch(uint8_t value, uint8_t controller_number);
     void _process_value(MIntValue& v, uint8_t controller_number);
+    uint8_t _read_knob(uint8_t i);
     void _process_midi_in(daisy::DaisySeed& hw);
     void _handle_midi_event(daisy::MidiEvent& event, daisy::DaisySeed& hw);
 
@@ -76,6 +77,7 @@ private:
     uint8_t _switch_b_value;
 
     daisy::AnalogControl* _knob[kKnobsCount];
+    uint8_t _knob_value[kKnobsCount] = {};
 
     MIntValue* _val[kKnobsCount] = {
         &_s30, 
