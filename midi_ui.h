@@ -22,8 +22,6 @@ private:
     void _on_pad_touch(uint16_t pad);
     void _on_pad_release(uint16_t pad);
     void _send(uint8_t* data, size_t size);
-    void _send_mpe_config();
-    uint8_t _note_channel_bits(uint16_t pad) const;
     void _process_pressure();
     void _send_controller(uint8_t controller_number, uint8_t value);
     void _process_switch(uint8_t value, uint8_t controller_number);
