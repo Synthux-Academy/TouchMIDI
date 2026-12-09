@@ -79,6 +79,9 @@ void MIDIUI::_send_mpe_config() {
     _send_controller(101, 0);
     _send_controller(100, 6);
     _send_controller(6, kNotesCount);
+    // RPN null deselects RPN 6, so a knob on CC 6 can't change the zone size.
+    _send_controller(101, 127);
+    _send_controller(100, 127);
 };
 
 uint8_t MIDIUI::_note_channel_bits(uint16_t pad) const {
