@@ -50,7 +50,14 @@ void MIDIUI::Init(daisy::DaisySeed& hw) {
         if constexpr (!midi_uart_out_enabled) cfg.transport_config.tx = Pin();
         if constexpr (!midi_uart_in_enabled)  cfg.transport_config.rx = Pin();
         _midi_uart.Init(cfg);
-        if constexpr (midi_uart_in_enabled) _midi_uart.StartReceive();
+        if constexpr (midi_uart_in_enabled) {
+            // libDaisy leaves RX floating. Pull it up to MIDI's idle level, so an
+            // unplugged jack reads as silence instead of noise (D14 = PB7). Noise on
+            // RX trips libDaisy's UART error handling and starves the main loop.
+            // Same fix as TouchSpore.
+            GPIOB->PUPDR = (GPIOB->PUPDR & ~(3u << (7 * 2))) | (1u << (7 * 2));
+            _midi_uart.StartReceive();
+        }
     }
 };
 
