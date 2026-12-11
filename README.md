@@ -158,7 +158,7 @@ $ make program-dfu
 ## Credits
 
 - [Vladislav Litvinenko](https://github.com/bleeptools) set up the base of TouchMIDI.
-- Brought up to date in December 2026.
+- Brought up to date in December 2026 by [Jon Waterschoot](https://github.com/jonwaterschoot).
 - A few bug fixes found in other Simple Touch firmwares:
   - [TouchSpore](https://github.com/jonwaterschoot/TouchSpore): Makefile fix for the Daisy Toolchain, pull-up on the MIDI in pin, knob threshold against flicker.
 
