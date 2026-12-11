@@ -172,7 +172,7 @@ $ make program-dfu
 ## Credits
 
 - [Vladislav Litvinenko](https://github.com/bleeptools) set up the base of TouchMIDI.
-- Brought up to date in December 2026 to include velocity and pressure sensing from [vincentltm](https://github.com/vincentltm)'s pad driver for [TouchString](https://github.com/Synthux-Academy/TouchString).
+- Brought up to date in December 2026 by [Jon Waterschoot](https://github.com/jonwaterschoot) to include velocity and pressure sensing from [vincentltm](https://github.com/vincentltm)'s pad driver for [TouchString](https://github.com/Synthux-Academy/TouchString).
 - A few bug fixes found in other Simple Touch firmwares:
   - [TouchSpore](https://github.com/jonwaterschoot/TouchSpore): Makefile fix for the Daisy Toolchain, pull-up on the MIDI in pin, knob threshold against flicker.
   - [TouchString](https://github.com/Synthux-Academy/TouchString): Note Off for every held pad after a touch chip fault, longer release lockout.
