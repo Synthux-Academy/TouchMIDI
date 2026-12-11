@@ -13,3 +13,11 @@ SYSTEM_FILES_DIR = $(LIBDAISY_DIR)/core
 include $(SYSTEM_FILES_DIR)/Makefile
 
 CPP_STANDARD = -std=gnu++17
+
+libs:
+	cd $(LIBDAISY_DIR) && "$(MAKE)"
+	cd $(DAISYSP_DIR) && "$(MAKE)"
+
+clean-libs:
+	cd $(LIBDAISY_DIR) && "$(MAKE)" clean
+	cd $(DAISYSP_DIR) && "$(MAKE)" clean
