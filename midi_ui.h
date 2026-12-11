@@ -22,6 +22,7 @@ private:
     void _on_pad_touch(uint16_t pad);
     void _on_pad_release(uint16_t pad);
     void _send(uint8_t* data, size_t size);
+    void _process_pressure();
     void _send_controller(uint8_t controller_number, uint8_t value);
     void _process_switch(uint8_t value, uint8_t controller_number);
     void _process_value(MIntValue& v, uint8_t controller_number);
@@ -33,6 +34,9 @@ private:
     static constexpr uint16_t kFirstNotePad = 3;
 
     static constexpr uint8_t kKnobsCount = 8;
+
+    bool _note_on[kNotesCount] = { false };
+    uint8_t _sent_pressure[kNotesCount] = { 0 };
 
     bool _is_to_touched;
     bool _is_ch_touched;

@@ -18,8 +18,15 @@ static constexpr uint8_t midi_channel = 1;
 
 ///////////////////////////////////////////////////////////////////////////////
 // PADS //////////////////////////////////////////////////////////////////////
-// Notes for P03 to P09. Velocity is fixed at 127.
+// Notes for P03 to P09.
 static const uint8_t scale[7] = { 60, 62, 64, 65, 67, 69, 71 };
+
+// What the note pads send:
+// Fixed          -> velocity 127, no pressure
+// Velocity       -> velocity from touch strength, no pressure
+// PolyAftertouch -> velocity + Polyphonic Key Pressure while held
+enum class PadExpression { Fixed, Velocity, PolyAftertouch };
+static constexpr PadExpression pad_expression = PadExpression::PolyAftertouch;
 
 ///////////////////////////////////////////////////////////////////////////////
 // SWITCHES ///////////////////////////////////////////////////////////////////
