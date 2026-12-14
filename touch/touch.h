@@ -14,7 +14,7 @@ namespace synthux {
 
 class Touch {
 public:
-    Touch(): _state { 0 } {}
+    Touch() {}
     ~Touch() {}
 
     void Init(daisy::DaisySeed& hw) {
@@ -37,8 +37,6 @@ public:
 private:
     NOCOPY(Touch)
 
-    uint16_t _state;
-    daisy::Mpr121I2C _mpr;
     synthux::Knobs _knobs;
     synthux::Pads _pads;
     synthux::Switches _switches;
