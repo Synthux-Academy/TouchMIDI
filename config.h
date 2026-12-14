@@ -1,21 +1,40 @@
 #pragma once
 
-static const uint8_t midi_channel = 1;
+#include <stdint.h>
+
+///////////////////////////////////////////////////////////////////////////////
+// MIDI TRANSPORTS ////////////////////////////////////////////////////////////
+// USB: the Daisy Seed's own micro-USB port. No extra hardware.
+// UART (TRS / DIN): USART1, TX on S14 (D13), RX on S15 (D14).
+//   Needs a MIDI circuit or breakout, see README.
+//   A disabled direction leaves its pin free for other use.
+// Messages are sent to every enabled output.
+static constexpr bool midi_usb_enabled      = true;
+static constexpr bool midi_uart_out_enabled = false;
+static constexpr bool midi_uart_in_enabled  = false;
+
+// 1 to 16, as shown in a DAW.
+static constexpr uint8_t midi_channel = 1;
 
 ///////////////////////////////////////////////////////////////////////////////
 // PADS //////////////////////////////////////////////////////////////////////
+// Notes for P03 to P09. Velocity is fixed at 127.
 static const uint8_t scale[7] = { 60, 62, 64, 65, 67, 69, 71 };
 
 ///////////////////////////////////////////////////////////////////////////////
 // SWITCHES ///////////////////////////////////////////////////////////////////
-static const uint8_t SWITCH_A_NR = 29; // the one on the left (S09/S10)
-static const uint8_t SWITCH_B_NR = 30; // the one on the right (S07/S08)
+// Up = 127, center = 64, down = 0. Sent on change and once at startup.
+static const uint8_t SWITCH_A_NR = 118; // right switch (S07/S08)
+static const uint8_t SWITCH_B_NR = 119; // left switch (S09/S10)
 
 ///////////////////////////////////////////////////////////////////////////////
 // KNOBS & FADERS /////////////////////////////////////////////////////////////
-// SXX_NR -> is default controller number of the knob /////////////////////////
-// SXX_TO_NR -> is controller number of the knob when TO (pad 10) is touched //
-// SXX_CH_NR -> is controller number of the knob when CH (pad 11) is touched //
+// SXX_NR    -> CC number with no modifier held
+// SXX_TO_NR -> CC number while TO (P10) is held
+// SXX_CH_NR -> CC number while CH (P11) is held
+// All CCs are in MIDI's undefined ranges (20 to 31, 102 to 119), so no synth
+// reads them as volume, pan or data entry. CC 22 to 29 match TouchSpore's
+// knob input (S30 to S37).
 //    |-| (*)   (*)   (*)    (*) |-|
 //    | | S31   S32   S33    S34 | |
 //    |||                        |||
@@ -25,34 +44,34 @@ static const uint8_t SWITCH_B_NR = 30; // the one on the right (S07/S08)
 //      S10 o o S09    o S07
 //                   o S08
 
-static const uint8_t S30_NR = 5;
-static const uint8_t S30_TO_NR = 6;
-static const uint8_t S30_CH_NR = 7;
+static const uint8_t S30_NR = 22;
+static const uint8_t S30_TO_NR = 102;
+static const uint8_t S30_CH_NR = 110;
 
-static const uint8_t S31_NR = 8;
-static const uint8_t S31_TO_NR = 9;
-static const uint8_t S31_CH_NR = 10;
+static const uint8_t S31_NR = 23;
+static const uint8_t S31_TO_NR = 103;
+static const uint8_t S31_CH_NR = 111;
 
-static const uint8_t S32_NR = 11;
-static const uint8_t S32_TO_NR = 12;
-static const uint8_t S32_CH_NR = 13;
+static const uint8_t S32_NR = 24;
+static const uint8_t S32_TO_NR = 104;
+static const uint8_t S32_CH_NR = 112;
 
-static const uint8_t S33_NR = 14;
-static const uint8_t S33_TO_NR = 15;
-static const uint8_t S33_CH_NR = 16;
+static const uint8_t S33_NR = 25;
+static const uint8_t S33_TO_NR = 105;
+static const uint8_t S33_CH_NR = 113;
 
-static const uint8_t S34_NR = 17;
-static const uint8_t S34_TO_NR = 18;
-static const uint8_t S34_CH_NR = 19;
+static const uint8_t S34_NR = 26;
+static const uint8_t S34_TO_NR = 106;
+static const uint8_t S34_CH_NR = 114;
 
-static const uint8_t S35_NR = 20;
-static const uint8_t S35_TO_NR = 21;
-static const uint8_t S35_CH_NR = 22;
+static const uint8_t S35_NR = 27;
+static const uint8_t S35_TO_NR = 107;
+static const uint8_t S35_CH_NR = 115;
 
-static const uint8_t S36_NR = 23;
-static const uint8_t S36_TO_NR = 24;
-static const uint8_t S36_CH_NR = 25;
+static const uint8_t S36_NR = 28;
+static const uint8_t S36_TO_NR = 108;
+static const uint8_t S36_CH_NR = 116;
 
-static const uint8_t S37_NR = 26;
-static const uint8_t S37_TO_NR = 27;
-static const uint8_t S37_CH_NR = 28;
+static const uint8_t S37_NR = 29;
+static const uint8_t S37_TO_NR = 109;
+static const uint8_t S37_CH_NR = 117;

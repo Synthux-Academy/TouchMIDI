@@ -1,11 +1,12 @@
 #include "daisy_seed.h"
-#include "daisysp.h"
 #include "midi_ui.h"
-#include "touch/touch.h"
-// #include "log.h"
+
+// Device name shown in a DAW or MIDI monitor (Synthux libDaisy fork).
+const char* USBD_MANUFACTURER_STRING = "Synthux";
+const char* USBD_PRODUCT_STRING_HS = "TouchMIDI";
+const char* USBD_PRODUCT_STRING_FS = "TouchMIDI";
 
 using namespace daisy;
-using namespace daisysp;
 using namespace synthux;
 
 DaisySeed hw;
@@ -15,9 +16,6 @@ int main(void)
 {
 	hw.Init();
 	ui.Init(hw);
-
-	// HW::hw().setHW(&hw);
-	// HW::hw().startLog();
 
 	while(1) {
 		ui.Process(hw);
